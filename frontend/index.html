@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Processing System - Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💳 Payment Processing System</h1>
+            <p>Saga Pattern with Temporal & AWS SageMaker Fraud Detection</p>
+        </header>
+
+        <div class="demo-section">
+            <h2>Submit Payment</h2>
+            <form id="paymentForm">
+                <div class="form-group">
+                    <label>Amount ($)</label>
+                    <input type="number" id="amount" step="0.01" min="0.01" value="150.75" required>
+                </div>
+                <div class="form-group">
+                    <label>User ID</label>
+                    <input type="text" id="userId" value="user_12345" required>
+                </div>
+                <div class="form-group">
+                    <label>Payee ID</label>
+                    <input type="text" id="payeeId" value="merchant_67890" required>
+                </div>
+                <button type="submit" id="submitBtn">Process Payment</button>
+            </form>
+        </div>
+
+        <div class="result-section" id="resultSection" style="display:none;">
+            <h2>Transaction Result</h2>
+            <div id="resultContent"></div>
+        </div>
+
+        <div class="stats-section">
+            <h2>System Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="totalTransactions">0</h3>
+                    <p>Total Transactions</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="successRate">0%</h3>
+                    <p>Success Rate</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="avgProcessingTime">0ms</h3>
+                    <p>Avg Processing Time</p>
+                </div>
+            </div>
+            <button onclick="refreshStats()" class="refresh-btn">Refresh Stats</button>
+        </div>
+
+        <div class="architecture-section">
+            <h2>System Architecture</h2>
+            <div class="flow-diagram">
+                <div class="flow-step">1. Validator<br/>Schema Check</div>
+                <div class="arrow">→</div>
+                <div class="flow-step">2. Proposer<br/>Reserve Funds</div>
+                <div class="arrow">→</div>
+                <div class="flow-step">3. AI Check<br/>SageMaker</div>
+                <div class="arrow">→</div>
+                <div class="flow-step">4. Executor<br/>Commit/Rollback</div>
+                <div class="arrow">→</div>
+                <div class="flow-step">5. Finalizer<br/>Notify & Log</div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Backend: Python + Temporal | Storage: ScyllaDB + MongoDB | AI: AWS SageMaker</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

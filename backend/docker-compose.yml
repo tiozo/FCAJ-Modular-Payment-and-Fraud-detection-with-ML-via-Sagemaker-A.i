@@ -1,0 +1,100 @@
+services:
+  scylla:
+    image: scylladb/scylla:latest
+    container_name: scylla
+    ports:
+      - "9042:9042"
+    networks:
+      - payment-network
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "describe keyspaces"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  temporal:
+    image: temporalio/auto-setup:1.22.4
+    container_name: temporal
+    ports:
+      - "7233:7233"
+    environment:
+      - DB=cassandra
+      - CASSANDRA_SEEDS=scylla
+      - CASSANDRA_CONSISTENCY=One
+    networks:
+      - payment-network
+    depends_on:
+      scylla:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "tctl", "--address", "localhost:7233", "cluster", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+  temporal-ui:
+    image: temporalio/ui:latest
+    container_name: temporal-ui
+    ports:
+      - "8080:8080"
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+    networks:
+      - payment-network
+    depends_on:
+      - temporal
+
+  mongodb:
+    image: mongo:7
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=payment_db
+    networks:
+      - payment-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  payment-worker:
+    build: .
+    container_name: payment-worker
+    environment:
+      - TEMPORAL_HOST=temporal
+      - SCYLLA_HOST=scylla
+      - MONGO_HOST=mongodb
+    networks:
+      - payment-network
+    depends_on:
+      - temporal
+      - scylla
+      - mongodb
+    restart: unless-stopped
+    command: sh -c "sleep 60 && python worker.py"
+
+  payment-api:
+    build: .
+    container_name: payment-api
+    ports:
+      - "8000:8000"
+    environment:
+      - TEMPORAL_HOST=temporal
+      - SCYLLA_HOST=scylla
+      - MONGO_HOST=mongodb
+    networks:
+      - payment-network
+    depends_on:
+      - temporal
+      - scylla
+      - mongodb
+    restart: unless-stopped
+    command: sh -c "sleep 60 && uvicorn api:app --host 0.0.0.0 --port 8000"
+
+networks:
+  payment-network:
+    driver: bridge

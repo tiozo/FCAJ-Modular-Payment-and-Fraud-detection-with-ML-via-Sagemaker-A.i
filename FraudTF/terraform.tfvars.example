@@ -1,0 +1,12 @@
+aws_region         = "us-east-1"
+project_name       = "fraud-detection"
+onprem_public_ip   = "YOUR_PUBLIC_IP"
+onprem_cidr        = "192.168.1.0/24"
+quicksight_user    = "your-quicksight-username"
+
+# Copy this file to terraform.tfvars and fill in your actual values
+# Never commit terraform.tfvars to git - it's in .gitignore
+
+# WARNING: QuickSight requires active subscription
+# If you don't have QuickSight subscription, deployment will fail
+# Comment out quicksight_user or disable QuickSight resources

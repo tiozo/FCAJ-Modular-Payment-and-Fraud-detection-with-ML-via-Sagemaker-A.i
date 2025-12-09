@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: temporal
+  namespace: payment-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: temporal
+  template:
+    metadata:
+      labels:
+        app: temporal
+    spec:
+      containers:
+      - name: temporal
+        image: temporalio/auto-setup:latest
+        env:
+        - name: DB
+          value: "cassandra"
+        - name: CASSANDRA_SEEDS
+          value: "scylla"
+        - name: VISIBILITY_STORE
+          value: "cassandra"
+        ports:
+        - containerPort: 7233
+        - containerPort: 8233
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: temporal
+  namespace: payment-system
+spec:
+  selector:
+    app: temporal
+  ports:
+  - name: grpc
+    port: 7233
+    targetPort: 7233
+  - name: http
+    port: 8233
+    targetPort: 8233
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: temporal-ui
+  namespace: payment-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: temporal-ui
+  template:
+    metadata:
+      labels:
+        app: temporal-ui
+    spec:
+      containers:
+      - name: temporal-ui
+        image: temporalio/ui:latest
+        env:
+        - name: TEMPORAL_ADDRESS
+          value: "temporal:7233"
+        ports:
+        - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: temporal-ui
+  namespace: payment-system
+spec:
+  selector:
+    app: temporal-ui
+  ports:
+  - port: 8080
+    targetPort: 8080
+    nodePort: 30080
+  type: NodePort
