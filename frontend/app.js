@@ -70,4 +70,8 @@ async function refreshStats() {
     }
 }
 
+// Initial load
 refreshStats();
+
+// Auto-refresh every 5 seconds
+setInterval(refreshStats, 5000);

@@ -138,6 +138,10 @@ async def finalize_notification(payload: Dict[str, Any]) -> Dict[str, Any]:
         db = client["payment_db"]
         collection = db["transactions"]
         
+        start_time = datetime.fromisoformat(payload.get("timestamp").replace("Z", "+00:00"))
+        end_time = datetime.utcnow()
+        processing_time_ms = int((end_time - start_time).total_seconds() * 1000)
+        
         transaction_record = {
             "trace_id": trace_id,
             "transaction_id": payload.get("transaction_id"),
@@ -149,7 +153,8 @@ async def finalize_notification(payload: Dict[str, Any]) -> Dict[str, Any]:
             "risk_level": payload.get("risk_level"),
             "combined_score": payload.get("combined_score"),
             "timestamp": payload.get("timestamp"),
-            "finalized_at": datetime.utcnow().isoformat() + "Z"
+            "finalized_at": datetime.utcnow().isoformat() + "Z",
+            "processing_time_ms": processing_time_ms
         }
         
         result = collection.insert_one(transaction_record)

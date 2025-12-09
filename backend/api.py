@@ -66,10 +66,17 @@ async def get_stats():
     total = collection.count_documents({})
     success = collection.count_documents({"final_status": "SUCCESS"})
     
+    pipeline = [
+        {"$match": {"processing_time_ms": {"$exists": True, "$ne": None}}},
+        {"$group": {"_id": None, "avg_time": {"$avg": "$processing_time_ms"}}}
+    ]
+    result = list(collection.aggregate(pipeline))
+    avg_time = int(result[0]["avg_time"]) if result and result[0].get("avg_time") else 0
+    
     return {
         "total": total,
         "success_rate": round((success / total * 100) if total > 0 else 0, 2),
-        "avg_time": 0
+        "avg_time": avg_time
     }
 
 @app.get("/health")

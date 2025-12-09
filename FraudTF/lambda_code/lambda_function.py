@@ -69,14 +69,33 @@ def lambda_handler(event, context):
         # Optimized weighted ensemble
         weighted_score = 0.8 * score_b + 0.2 * ae_normalized
         
+        # Amount-based risk adjustment (exponential penalty for large amounts)
+        amount = input_data.get('amount', 0)
+        if amount > 1000000:  # Over $1M - automatic high risk
+            amount_penalty = 0.9
+        elif amount > 100000:  # $100K-$1M
+            amount_penalty = 0.5
+        elif amount > 50000:  # $50K-$100K
+            amount_penalty = 0.3
+        elif amount > 10000:  # $10K-$50K
+            amount_penalty = 0.15
+        elif amount > 5000:  # $5K-$10K
+            amount_penalty = 0.10
+        elif amount > 1000:  # $1K-$5K
+            amount_penalty = 0.05
+        else:
+            amount_penalty = 0
+        
+        adjusted_score = min(weighted_score + amount_penalty, 1.0)
+        
         # Optimized threshold (0.7835) and risk categorization
-        if weighted_score > 0.7835:
+        if adjusted_score > 0.7835:
             risk_level = "HIGH_RISK"
             decision = "BLOCK"
-        elif weighted_score > 0.5:
+        elif adjusted_score > 0.5:
             risk_level = "MEDIUM_RISK"
             decision = "REVIEW"
-        elif weighted_score > 0.2:
+        elif adjusted_score > 0.2:
             risk_level = "LOW_RISK"
             decision = "MONITOR"
         else:
@@ -87,12 +106,14 @@ def lambda_handler(event, context):
             'model_a_result': prediction_a,
             'model_b_result': prediction_b,
             'weighted_score': weighted_score,
+            'amount_penalty': amount_penalty,
+            'adjusted_score': adjusted_score,
             'risk_level': risk_level,
             'decision': decision,
             'f1_optimized': True,
             'ensemble_weights': {'xgb': 0.8, 'ae': 0.2},
             'threshold': 0.7835,
-            'combined_score': weighted_score,
+            'combined_score': adjusted_score,
             'timestamp': datetime.utcnow().isoformat()
         }
         
